@@ -1,150 +1,253 @@
-import { useOutletContext } from 'react-router-dom';
-
-const SUMMARY_PLACEHOLDERS = [
-  {
-    title: 'Total Receivable',
-    value: '—',
-    subtitle: 'Placeholder (M6): Sum of active LENT balances',
-    accent: 'border-start border-4 border-success',
-  },
-  {
-    title: 'Total Payable',
-    value: '—',
-    subtitle: 'Placeholder (M6): Sum of active BORROWED balances',
-    accent: 'border-start border-4 border-danger',
-  },
-  {
-    title: 'Net Balance',
-    value: '—',
-    subtitle: 'Placeholder (M6): Receivable minus Payable',
-    accent: 'border-start border-4 border-primary',
-  },
-  {
-    title: 'Overdue Loans',
-    value: '—',
-    subtitle: 'Placeholder (M6): Unsettled loans past due date',
-    accent: 'border-start border-4 border-warning',
-  },
-];
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useOutletContext } from 'react-router-dom';
+import { dashboardApi, extractApiError } from '../services/api';
+import { formatAmount, statusBadgeClass } from '../utils/formatters';
 
 export default function DashboardPage() {
   const { healthState, refreshHealth } = useOutletContext();
-  const result = healthState?.result;
+  const [summaryData, setSummaryData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await dashboardApi.getSummary();
+      setSummaryData(data);
+    } catch (err) {
+      setError(extractApiError(err, 'Unable to load dashboard summary.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  const summary = summaryData?.summary || {
+    totalReceivable: '0.00',
+    totalPayable: '0.00',
+    netBalance: '0.00',
+    activeLentCount: 0,
+    activeBorrowedCount: 0,
+    settledCount: 0,
+    overdueCount: 0,
+  };
+  const overdueLoans = summaryData?.overdueLoans || [];
+  const upcomingDueLoans = summaryData?.upcomingDueLoans || [];
+  const netNumeric = Number(summary.netBalance || 0);
+  const healthResult = healthState?.result;
 
   return (
     <div className="container-fluid px-0">
-      <div className="alert alert-info d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-          <strong>Foundation Mode (P0):</strong> Dashboard summary metrics and due-date tracking
-          are placeholders until Authentication (M1), Loans (M3/M4), and Dashboard (M6) endpoints are built.
+          <h2 className="h4 mb-0">Dashboard Overview</h2>
+          <small className="text-muted">Live balances, upcoming due dates, and overdue alerts</small>
         </div>
-        <span className="badge text-bg-info">Placeholder Metrics</span>
+        <div className="d-flex gap-2">
+          <Link to="/loans" className="btn btn-primary btn-sm">
+            Manage Loans
+          </Link>
+          <button
+            type="button"
+            className="btn btn-outline-secondary btn-sm"
+            onClick={loadDashboard}
+            disabled={loading}
+          >
+            {loading ? 'Refreshing...' : 'Refresh'}
+          </button>
+        </div>
       </div>
 
-      {/* Summary Placeholder Cards */}
+      {error && <div className="alert alert-danger">{error}</div>}
+
+      {/* Summary Cards */}
       <div className="row g-3 mb-4">
-        {SUMMARY_PLACEHOLDERS.map((card) => (
-          <div key={card.title} className="col-12 col-sm-6 col-xl-3">
-            <div className={`card shadow-sm h-100 lt-stat-card ${card.accent}`}>
-              <div className="card-body">
-                <div className="text-muted small fw-semibold text-uppercase">{card.title}</div>
-                <div className="fs-3 fw-bold my-2 text-secondary">{card.value}</div>
-                <div className="small text-muted">{card.subtitle}</div>
+        <div className="col-12 col-sm-6 col-xl-3">
+          <div className="card shadow-sm h-100 lt-stat-card border-start border-4 border-success">
+            <div className="card-body">
+              <div className="text-muted small fw-semibold text-uppercase">Total Receivable</div>
+              <div className="fs-3 fw-bold my-2 text-success">
+                {loading ? '...' : formatAmount(summary.totalReceivable)}
+              </div>
+              <div className="small text-muted">
+                {summary.activeLentCount} active lent loan(s)
               </div>
             </div>
           </div>
-        ))}
+        </div>
+
+        <div className="col-12 col-sm-6 col-xl-3">
+          <div className="card shadow-sm h-100 lt-stat-card border-start border-4 border-danger">
+            <div className="card-body">
+              <div className="text-muted small fw-semibold text-uppercase">Total Payable</div>
+              <div className="fs-3 fw-bold my-2 text-danger">
+                {loading ? '...' : formatAmount(summary.totalPayable)}
+              </div>
+              <div className="small text-muted">
+                {summary.activeBorrowedCount} active borrowed loan(s)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-12 col-sm-6 col-xl-3">
+          <div className="card shadow-sm h-100 lt-stat-card border-start border-4 border-primary">
+            <div className="card-body">
+              <div className="text-muted small fw-semibold text-uppercase">Net Balance</div>
+              <div
+                className={`fs-3 fw-bold my-2 ${
+                  netNumeric >= 0 ? 'text-primary' : 'text-danger'
+                }`}
+              >
+                {loading ? '...' : formatAmount(summary.netBalance)}
+              </div>
+              <div className="small text-muted">
+                {summary.settledCount} settled loan(s)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-12 col-sm-6 col-xl-3">
+          <div className="card shadow-sm h-100 lt-stat-card border-start border-4 border-warning">
+            <div className="card-body">
+              <div className="text-muted small fw-semibold text-uppercase">Overdue Loans</div>
+              <div className="fs-3 fw-bold my-2 text-warning-emphasis">
+                {loading ? '...' : summary.overdueCount}
+              </div>
+              <div className="small text-muted">
+                Unsettled loans past due date
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div className="row g-3">
-        {/* Live API & MySQL Health Card */}
+      {/* Overdue and Upcoming Due Dates */}
+      <div className="row g-3 mb-4">
         <div className="col-12 col-lg-6">
           <div className="card shadow-sm h-100 lt-stat-card">
             <div className="card-header bg-white d-flex justify-content-between align-items-center">
-              <span className="fw-semibold">System &amp; Database Health (Live)</span>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-secondary"
-                onClick={refreshHealth}
-                disabled={healthState.loading}
-              >
-                Refresh
-              </button>
+              <span className="fw-semibold text-danger">Overdue Loans</span>
+              <span className="badge text-bg-danger">{overdueLoans.length}</span>
             </div>
-            <div className="card-body">
-              {healthState.loading ? (
-                <p className="text-muted mb-0">Checking GET /api/health...</p>
-              ) : !result?.reachable ? (
-                <div className="alert alert-danger mb-0">
-                  <div className="fw-semibold">Backend API Unreachable</div>
-                  <small>{result?.error || 'Start the Express server on port 5000.'}</small>
-                </div>
+            <div className="card-body p-0">
+              {overdueLoans.length === 0 ? (
+                <div className="p-3 text-muted small">No overdue loans.</div>
               ) : (
-                <div>
-                  <dl className="row mb-0">
-                    <dt className="col-sm-4">API Status</dt>
-                    <dd className="col-sm-8">
-                      <span
-                        className={`badge ${
-                          result.httpStatus === 200 ? 'text-bg-success' : 'text-bg-warning'
-                        }`}
-                      >
-                        {result.data?.status} (HTTP {result.httpStatus})
-                      </span>
-                    </dd>
-
-                    <dt className="col-sm-4">MySQL Status</dt>
-                    <dd className="col-sm-8">
-                      <span
-                        className={`badge ${
-                          result.data?.database?.status === 'connected'
-                            ? 'text-bg-success'
-                            : 'text-bg-danger'
-                        }`}
-                      >
-                        {result.data?.database?.status || 'unknown'}
-                      </span>
-                    </dd>
-
-                    <dt className="col-sm-4">Target Database</dt>
-                    <dd className="col-sm-8">{result.data?.database?.database || 'Not configured'}</dd>
-
-                    <dt className="col-sm-4">Checked At</dt>
-                    <dd className="col-sm-8">{result.data?.timestamp || '—'}</dd>
-                  </dl>
-
-                  {result.data?.database?.error && (
-                    <div className="alert alert-warning mt-3 mb-0">
-                      <div className="fw-semibold">Database Diagnostic</div>
-                      <small className="font-monospace">{result.data.database.error}</small>
-                    </div>
-                  )}
+                <div className="table-responsive">
+                  <table className="table table-sm table-hover mb-0 align-middle">
+                    <thead className="table-light">
+                      <tr>
+                        <th>Contact</th>
+                        <th>Type</th>
+                        <th>Due Date</th>
+                        <th className="text-end">Remaining</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {overdueLoans.map((loan) => (
+                        <tr key={loan.id}>
+                          <td>{loan.contactName}</td>
+                          <td>
+                            <span className={`badge ${loan.type === 'LENT' ? 'text-bg-success' : 'text-bg-secondary'}`}>
+                              {loan.type}
+                            </span>
+                          </td>
+                          <td>
+                            <div>{loan.dueDate}</div>
+                            <small className="text-danger fw-semibold">
+                              {loan.daysOverdue} day(s) overdue
+                            </small>
+                          </td>
+                          <td className="text-end fw-semibold">{formatAmount(loan.remainingBalance)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>
           </div>
         </div>
 
-        {/* Upcoming Due Dates Placeholder */}
         <div className="col-12 col-lg-6">
           <div className="card shadow-sm h-100 lt-stat-card">
             <div className="card-header bg-white d-flex justify-content-between align-items-center">
-              <span className="fw-semibold">Upcoming &amp; Overdue Due Dates</span>
-              <span className="badge text-bg-secondary">Placeholder (M6)</span>
+              <span className="fw-semibold">Upcoming Due Dates</span>
+              <span className="badge text-bg-primary">{upcomingDueLoans.length}</span>
             </div>
-            <div className="card-body d-flex flex-column justify-content-center text-muted">
-              <p className="mb-1">
-                No loan records exist in this foundation build.
-              </p>
-              <small>
-                Once M3 (Loans) and M6 (Dashboard) are implemented, upcoming and overdue loans for
-                the authenticated user will be displayed here.
-              </small>
+            <div className="card-body p-0">
+              {upcomingDueLoans.length === 0 ? (
+                <div className="p-3 text-muted small">No upcoming due dates scheduled.</div>
+              ) : (
+                <div className="table-responsive">
+                  <table className="table table-sm table-hover mb-0 align-middle">
+                    <thead className="table-light">
+                      <tr>
+                        <th>Contact</th>
+                        <th>Status</th>
+                        <th>Due Date</th>
+                        <th className="text-end">Remaining</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {upcomingDueLoans.map((loan) => (
+                        <tr key={loan.id}>
+                          <td>
+                            <div>{loan.contactName}</div>
+                            <small className="text-muted">{loan.type}</small>
+                          </td>
+                          <td>
+                            <span className={`badge ${statusBadgeClass(loan.status)}`}>
+                              {loan.status}
+                            </span>
+                          </td>
+                          <td>
+                            <div>{loan.dueDate}</div>
+                            <small className="text-muted">
+                              {loan.daysUntilDue === 0
+                                ? 'Due today'
+                                : `In ${loan.daysUntilDue} day(s)`}
+                            </small>
+                          </td>
+                          <td className="text-end fw-semibold">{formatAmount(loan.remainingBalance)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* System Health Summary */}
+      <div className="card shadow-sm lt-stat-card">
+        <div className="card-body d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+          <div className="small text-muted">
+            <strong>System Health:</strong>{' '}
+            {healthState?.loading
+              ? 'Checking...'
+              : !healthResult?.reachable
+                ? `API Unreachable (${healthResult?.error})`
+                : `API ${healthResult.data?.status} | MySQL ${healthResult.data?.database?.status} (${healthResult.data?.database?.database || 'n/a'})`}
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-secondary"
+            onClick={refreshHealth}
+            disabled={healthState?.loading}
+          >
+            Re-check Health
+          </button>
         </div>
       </div>
     </div>
   );
 }
-

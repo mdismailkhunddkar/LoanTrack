@@ -7,43 +7,18 @@ Web-based personal loan management system built as a Software Engineering Lab pr
 - **Frontend:** React, Vite, JavaScript, Bootstrap 5, Axios, React Router
 - **Backend:** Node.js, Express.js
 - **Database:** MySQL (`mysql2/promise`)
-- **Authentication (M1):** `bcrypt`, `jsonwebtoken` (JWT)
-- **Testing:** Jest, Supertest, Postman
+- **Authentication:** `bcrypt`, `jsonwebtoken` (JWT)
+- **Testing:** Jest, Supertest, Postman (`postman/LoanTrack.postman_collection.json`)
 
-## Repository Structure
+## Implemented Modules
 
-```text
-LoanTrack/
-├── .env.example          # Environment variable template (copy to .env)
-├── .gitignore
-├── package.json          # Root convenience npm scripts
-├── README.md
-├── client/               # Vite + React + Bootstrap 5 frontend
-│   ├── index.html
-│   ├── package.json
-│   ├── vite.config.js
-│   └── src/
-│       ├── App.jsx
-│       ├── main.jsx
-│       ├── components/
-│       ├── pages/
-│       ├── services/
-│       └── styles/
-└── server/               # Express + MySQL backend
-    ├── db/
-    │   └── schema.sql    # Normalized MySQL schema
-    ├── jest.config.js
-    ├── package.json
-    ├── src/
-    │   ├── app.js
-    │   ├── server.js
-    │   ├── config/
-    │   ├── middleware/
-    │   ├── routes/
-    │   └── utils/
-    └── tests/
-        └── health.test.js
-```
+- **M1 Authentication & Profile:** Registration, login, logout, profile view/edit, password updates, `bcrypt` hashing, and JWT Bearer middleware.
+- **M2 Contact Management:** Create, list/search, edit, and delete private contacts per user (with foreign-key deletion protection if loans exist).
+- **M3 Loan Management:** Record `LENT` and `BORROWED` loans linked to owned contacts, view/edit/delete loans, and due-date tracking.
+- **M4 Repayment Management:** Record full or partial repayments inside MySQL transactions (`FOR UPDATE`), automatically update remaining balance and loan status (`ACTIVE`, `PARTIAL`, `SETTLED`), reject overpayments, and undo repayments cleanly.
+- **M5 History & Search:** Unified chronological transaction feed (`LOAN` and `REPAYMENT` entries) with contact/note search and date/type/status filters.
+- **M6 Dashboard & Due Dates:** Total receivable, total payable, net balance, overdue alerts, and upcoming due-date schedule.
+- **M7 Reports:** Formula-safe CSV export for loans (`/api/reports/loans.csv`) and transactions (`/api/reports/transactions.csv`).
 
 ## Prerequisites
 
@@ -55,7 +30,7 @@ LoanTrack/
 
 ### 1. Configure Environment Variables
 
-Copy `.env.example` to `.env` in the repository root (or `server/.env`) and fill in your local MySQL credentials and JWT secret:
+Copy `.env.example` to `.env` in the repository root (or `server/.env`) and set your local MySQL credentials and `JWT_SECRET`:
 
 ```bash
 cp .env.example .env
@@ -71,21 +46,10 @@ Ensure MySQL Server is running, then apply `server/db/schema.sql`:
 mysql -u root -p < server/db/schema.sql
 ```
 
-This creates the `loantrack` database and normalized tables: `users`, `contacts`, `loans`, and `repayments` (with `DECIMAL(12,2)` monetary columns, foreign-key ownership constraints, indexes, and timestamps).
-
 ### 3. Install Dependencies
-
-From the repository root:
 
 ```bash
 npm run install:all
-```
-
-Or install each workspace individually:
-
-```bash
-cd server && npm install
-cd ../client && npm install
 ```
 
 ### 4. Run the Applications
@@ -102,27 +66,25 @@ In a second terminal, start the Vite React frontend (default `http://localhost:5
 npm run dev:client
 ```
 
-### 5. Verify Health & Run Tests
+### 5. Run Tests & Production Build
 
-- **API Health Endpoint:** `GET http://localhost:5000/api/health`
-- **Backend Automated Tests (Jest + Supertest):**
+- **Backend Jest + Supertest Suite (requires running MySQL `loantrack` database):**
   ```bash
   npm test
   ```
-- **Frontend Production Build Check:**
+- **Frontend Production Build:**
   ```bash
   npm run build:client
   ```
 
-## Project Status (P0 Foundation)
+## API Endpoints
 
-- **Implemented:** Monorepo structure, MySQL schema (`schema.sql`), `mysql2/promise` pool, Express middleware (JSON parsing, restricted CORS, validation helpers, centralized error handling), `GET /api/health`, responsive React + Bootstrap 5 shell with Axios health integration, and Jest/Supertest health endpoint tests.
-- **Placeholders (Upcoming Modules):**
-  - `M1` Authentication & Profile
-  - `M2` Contact Management
-  - `M3` Loan Management
-  - `M4` Repayment Management
-  - `M5` History & Search
-  - `M6` Dashboard & Due Dates
-  - `M7` Reports (CSV/PDF export)
-
+- `GET /api/health` — Express + MySQL health check
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`
+- `GET /api/profile`, `PUT /api/profile`
+- `GET/POST /api/contacts`, `GET/PUT/DELETE /api/contacts/:id`
+- `GET/POST /api/loans`, `GET/PUT/DELETE /api/loans/:id`
+- `GET/POST /api/loans/:id/repayments`, `DELETE /api/repayments/:id`
+- `GET /api/transactions`
+- `GET /api/dashboard/summary`
+- `GET /api/reports/loans.csv`, `GET /api/reports/transactions.csv`

@@ -1,0 +1,50 @@
+:root {
+  --lt-sidebar-width: 256px;
+  --lt-navy: #0f2942;
+  --lt-navy-accent: #1a3f63;
+}
+
+.lt-shell {
+  min-height: 100vh;
+}
+
+.lt-sidebar {
+  width: var(--lt-sidebar-width);
+  background-color: var(--lt-navy);
+  color: #e9f0f7;
+  flex-shrink: 0;
+}
+
+.lt-sidebar .nav-link {
+  color: rgba(233, 240, 247, 0.8);
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.lt-sidebar .nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.lt-sidebar .nav-link.active {
+  background-color: var(--lt-navy-accent);
+  color: #ffffff;
+}
+
+.lt-topbar {
+  background-color: #ffffff;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.lt-stat-card {
+  border: 1px solid #e5e9f0;
+  border-radius: 0.75rem;
+}
+
+.lt-placeholder-badge {
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+

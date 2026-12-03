@@ -269,8 +269,8 @@ export default function LoansPage() {
                         value={loanForm.type}
                         onChange={(e) => setLoanForm((p) => ({ ...p, type: e.target.value }))}
                       >
-                        <option value="LENT">LENT (Receivable)</option>
-                        <option value="BORROWED">BORROWED (Payable)</option>
+                        <option value="LENT">LENT</option>
+                        <option value="BORROWED">BORROWED</option>
                       </select>
                     </div>
                     <div className="col-6">
@@ -369,15 +369,17 @@ export default function LoansPage() {
                           {formatAmount(selectedLoanDetail.loan.remainingBalance)}
                         </strong>
                       </div>
-                      <div className="d-flex justify-content-between">
+                      <div className="d-flex justify-content-between align-items-center">
                         <span>Status:</span>
-                        <span
-                          className={`badge ${statusBadgeClass(
-                            selectedLoanDetail.loan.status,
-                            selectedLoanDetail.loan.isOverdue
-                          )}`}
-                        >
-                          {selectedLoanDetail.loan.status}
+                        <span>
+                          <span
+                            className={`badge ${statusBadgeClass(selectedLoanDetail.loan.status)}`}
+                          >
+                            {selectedLoanDetail.loan.status}
+                          </span>
+                          {selectedLoanDetail.loan.isOverdue && (
+                            <span className="badge text-bg-danger ms-1">OVERDUE</span>
+                          )}
                         </span>
                       </div>
                     </div>
@@ -631,3 +633,4 @@ export default function LoansPage() {
     </div>
   );
 }
+

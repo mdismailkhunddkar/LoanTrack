@@ -5,7 +5,7 @@ Web-based personal loan management system built as a Software Engineering Lab pr
 ## Technology Stack
 
 - **Frontend:** React, Vite, JavaScript, Bootstrap 5, Axios, React Router
-- **Backend:** Node.js, Express.js
+- **Backend:** Node.js, Express.js, Nodemailer (SMTP email reminders)
 - **Database:** MySQL (`mysql2/promise`)
 - **Authentication:** `bcrypt`, `jsonwebtoken` (JWT)
 - **Testing:** Jest, Supertest, Postman (`postman/LoanTrack.postman_collection.json`)
@@ -19,6 +19,7 @@ Web-based personal loan management system built as a Software Engineering Lab pr
 - **M5 History & Search:** Unified chronological transaction feed (`LOAN` and `REPAYMENT` entries) with contact/note search and date/type/status filters.
 - **M6 Dashboard & Due Dates:** Total receivable, total payable, net balance, overdue alerts, and upcoming due-date schedule.
 - **M7 Reports:** Formula-safe CSV export for loans (`/api/reports/loans.csv`), transactions (`/api/reports/transactions.csv`), and contact statements (`/api/reports/contacts/:id.csv`), plus printable PDF statements.
+- **Email Reminders:** Manual on-demand loan reminder emails (`POST /api/loans/:id/reminder`) sent via Nodemailer SMTP to the authenticated user's registered email address (containing contact name, direction, outstanding balance, due date, and overdue status).
 
 > **macOS Note:** On macOS where AirPlay Receiver uses port `5000`, set `PORT=5001` and `VITE_API_BASE_URL=http://localhost:5001/api`.
 >
@@ -89,6 +90,7 @@ npm run dev:client
 - `GET/POST /api/contacts`, `GET/PUT/DELETE /api/contacts/:id`
 - `GET/POST /api/loans`, `GET/PUT/DELETE /api/loans/:id`
 - `GET/POST /api/loans/:id/repayments`, `DELETE /api/repayments/:id`
+- `POST /api/loans/:id/reminder` — Send SMTP email reminder to the authenticated user's email
 - `GET /api/transactions`
 - `GET /api/dashboard/summary`
 - `GET /api/reports/loans.csv`, `GET /api/reports/transactions.csv`, `GET /api/reports/contacts/:id.csv`

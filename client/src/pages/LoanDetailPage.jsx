@@ -33,6 +33,7 @@ export default function LoanDetailPage() {
   });
   const [repayError, setRepayError] = useState('');
   const [savingRepay, setSavingRepay] = useState(false);
+  const [sendingReminder, setSendingReminder] = useState(false);
 
   const loadLoan = useCallback(async () => {
     setLoading(true);
@@ -152,6 +153,20 @@ export default function LoanDetailPage() {
     }
   };
 
+  const handleSendReminder = async () => {
+    setError('');
+    setFeedback('');
+    setSendingReminder(true);
+    try {
+      const data = await loansApi.sendReminder(id);
+      setFeedback(data.message || 'Email reminder sent.');
+    } catch (err) {
+      setError(extractApiError(err, 'Failed to send email reminder.'));
+    } finally {
+      setSendingReminder(false);
+    }
+  };
+
   if (loading) {
     return <div className="text-muted small">Loading loan details...</div>;
   }
@@ -197,7 +212,20 @@ export default function LoanDetailPage() {
           </div>
         </div>
 
-        <div className="d-flex gap-2 no-print">
+        <div className="d-flex flex-wrap gap-2 no-print">
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={handleSendReminder}
+            disabled={sendingReminder || loan.status === 'SETTLED'}
+            title={
+              loan.status === 'SETTLED'
+                ? 'Settled loans do not need reminders'
+                : 'Send reminder to your registered email address'
+            }
+          >
+            {sendingReminder ? 'Sending Reminder...' : 'Send Email Reminder'}
+          </button>
           <button
             type="button"
             className="btn btn-outline-primary btn-sm"
@@ -475,3 +503,4 @@ export default function LoanDetailPage() {
     </div>
   );
 }
+

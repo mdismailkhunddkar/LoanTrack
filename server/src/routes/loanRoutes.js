@@ -11,6 +11,7 @@ const {
   listRepayments,
   createRepayment,
 } = require('../controllers/repaymentController');
+const { sendLoanReminder } = require('../controllers/reminderController');
 const {
   requireJsonBody,
   requireFields,
@@ -35,6 +36,7 @@ router.post(
   requireFields(['amount', 'paymentDate']),
   createRepayment
 );
+router.post('/:id/reminder', validatePositiveIntParam('id'), sendLoanReminder);
 
 module.exports = router;
 

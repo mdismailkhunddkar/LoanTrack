@@ -94,6 +94,7 @@ LoanTrack provides each registered user with an isolated private account backed 
 | **M5: History & Search** | Unified `LOAN` + `REPAYMENT` chronological feed (`UNION ALL`), search by contact/notes, filter by `eventType`, `type`, `status`, `contactId`, `from`, `to` | `GET /api/transactions` | `/transactions` |
 | **M6: Dashboard & Due Dates** | Total receivable, total payable, net balance, active/settled/overdue counts, overdue list (`daysOverdue`), upcoming due list (`daysUntilDue`) | `GET /api/dashboard/summary` | `/` |
 | **M7: Reports** | Formula-safe CSV export for loans, transactions, and contact statements; `@media print` printable statement PDF | `GET /api/reports/loans.csv`, `GET /api/reports/transactions.csv`, `GET /api/reports/contacts/:id.csv` | `/reports`, `/contacts/:id` |
+| **Email Reminders** | On-demand SMTP email reminder from individual loan details sent to the authenticated user's registered email (`503` if SMTP unconfigured) | `POST /api/loans/:id/reminder` | `/loans/:id` |
 
 ---
 
@@ -127,7 +128,7 @@ flowchart LR
 
 ### Approved Technology Stack
 - **Frontend:** React 18, Vite 6, JavaScript, React Router 7, Bootstrap 5, Axios
-- **Backend:** Node.js (`v24.14.0`), Express.js (`^4.21.2`)
+- **Backend:** Node.js (`v24.14.0`), Express.js (`^4.21.2`), Nodemailer (`^10.6.6` / SMTP)
 - **Database:** MySQL (`26.10.0` verified locally) via `mysql2/promise`
 - **Security:** `bcrypt` (cost 10), `jsonwebtoken` (JWT Bearer authentication), restricted `cors`
 - **Testing & API Docs:** Jest (`^29.7.0`), Supertest (`^7.0.0`), Postman (`postman/LoanTrack.postman_collection.json`), Playwright (`playwright-core` standalone E2E runner)
@@ -379,7 +380,8 @@ erDiagram
 - **Middleware & Health Tests (`server/tests/health.test.js`):** `/api/health` connected/disconnected/missing-config responses, 404 handler, 400 malformed JSON, 403 CORS rejection.
 - **End-to-End API Integration Tests (`server/tests/api.integration.test.js`):** Full M1–M7 lifecycle against live MySQL (`loantrack`).
 - **Concurrency & Security Regression Tests (`server/tests/concurrency_and_security.test.js`):** Parallel repayment race conditions, cross-user IDOR isolation, invalid input validation, and DB failure handling.
-- **Interactive Browser E2E Verification (Playwright + headless Chromium):** Verified all 13 desktop and mobile user flows (`1440x900` and `390x844`) including live CSV downloads.
+- **Email Reminder Tests (`server/tests/reminder.test.js`):** Mocked Nodemailer transport verifying recipient (`req.user` registered email, never contact email), payload details, settled-loan/cross-user guards, `503` missing SMTP config, and `502` SMTP failure handling.
+- **Interactive Browser E2E Verification (Playwright + headless Chromium):** Verified all 13 desktop and mobile user flows (`1440x900` and `390x844`) including live CSV downloads, plus live local SMTP handshake verification for configured, unconfigured, and failing SMTP states.
 
 ### Test Case Matrix (Executed & Verified)
 
@@ -397,11 +399,12 @@ erDiagram
 | **TC10** | M6 | Dashboard totals & overdue/upcoming due dates | Displays exact receivable, payable, net balance, overdue days & upcoming dates | **PASS** |
 | **TC11** | M7 | Export Loans, Transactions & Contact Statement CSV | Downloads valid CSV files scoped strictly to authenticated user | **PASS** |
 | **TC12** | Security | User B attempts to read/modify User A records | Returns `404` on ID routes and empty lists/CSVs on User B endpoints | **PASS** |
+| **TC13** | Reminders | Send loan reminder with configured SMTP vs unconfigured SMTP | `200 OK` sent to user's email with overdue/balance details; `503` when unconfigured; `404` for other users | **PASS** |
 
 ### Actual Automated Suite Results (`npm --prefix server test`)
-- **Suites Passed:** `4 / 4` (`api.integration.test.js`, `concurrency_and_security.test.js`, `health.test.js`, `utils.test.js`)
-- **Tests Passed:** `20 / 20` (`0` failed, `0` skipped)
-- **Frontend Build (`npm --prefix client run build`):** Passed (`116` modules transformed, built `client/dist/` in `741ms`).
+- **Suites Passed:** `5 / 5` (`api.integration.test.js`, `concurrency_and_security.test.js`, `health.test.js`, `reminder.test.js`, `utils.test.js`)
+- **Tests Passed:** `25 / 25` (`0` failed, `0` skipped)
+- **Frontend Build (`npm --prefix client run build`):** Passed (`116` modules transformed, built `client/dist/` in `727ms`).
 
 ---
 
@@ -431,3 +434,4 @@ LoanTrack fulfills the Software Engineering Lab proposal as a secure, responsive
 6. MySQL 8.0 Reference Manual. https://dev.mysql.com/doc
 7. Bootstrap 5 Documentation. https://getbootstrap.com/docs/5.3
 8. Jest & Supertest Documentation. https://jestjs.io
+

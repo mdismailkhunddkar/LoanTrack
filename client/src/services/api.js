@@ -102,6 +102,7 @@ export const loansApi = {
   listRepayments: (loanId) => api.get(`/loans/${loanId}/repayments`).then((r) => r.data),
   addRepayment: (loanId, payload) => api.post(`/loans/${loanId}/repayments`, payload).then((r) => r.data),
   deleteRepayment: (repaymentId) => api.delete(`/repayments/${repaymentId}`).then((r) => r.data),
+  sendReminder: (loanId) => api.post(`/loans/${loanId}/reminder`).then((r) => r.data),
 };
 
 export const transactionsApi = {

@@ -152,7 +152,11 @@ export default function DashboardPage() {
                     <tbody>
                       {overdueLoans.map((loan) => (
                         <tr key={loan.id}>
-                          <td>{loan.contactName}</td>
+                          <td>
+                            <Link to={`/loans/${loan.id}`} className="text-decoration-none fw-semibold">
+                              {loan.contactName}
+                            </Link>
+                          </td>
                           <td>
                             <span className={`badge ${loan.type === 'LENT' ? 'text-bg-success' : 'text-bg-secondary'}`}>
                               {loan.type}
@@ -199,7 +203,11 @@ export default function DashboardPage() {
                       {upcomingDueLoans.map((loan) => (
                         <tr key={loan.id}>
                           <td>
-                            <div>{loan.contactName}</div>
+                            <div>
+                              <Link to={`/loans/${loan.id}`} className="text-decoration-none fw-semibold">
+                                {loan.contactName}
+                              </Link>
+                            </div>
                             <small className="text-muted">{loan.type}</small>
                           </td>
                           <td>

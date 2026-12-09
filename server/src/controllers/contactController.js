@@ -1,9 +1,15 @@
 const { pool } = require('../config/db');
 const AppError = require('../utils/AppError');
+const { toCents, centsToDecimal } = require('../utils/money');
+const { queryLoansForUser } = require('./loanController');
+const { queryTransactionsForUser } = require('./transactionController');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function serializeContact(row) {
+  const receivableCents = row.receivable_balance !== undefined ? toCents(row.receivable_balance) : null;
+  const payableCents = row.payable_balance !== undefined ? toCents(row.payable_balance) : null;
+
   return {
     id: row.id,
     userId: row.user_id,
@@ -12,6 +18,12 @@ function serializeContact(row) {
     email: row.email || null,
     notes: row.notes || null,
     loanCount: row.loan_count !== undefined ? Number(row.loan_count) : undefined,
+    receivableBalance: receivableCents !== null ? centsToDecimal(receivableCents) : undefined,
+    payableBalance: payableCents !== null ? centsToDecimal(payableCents) : undefined,
+    netBalance:
+      receivableCents !== null && payableCents !== null
+        ? centsToDecimal(receivableCents - payableCents)
+        : undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -58,7 +70,9 @@ async function listContacts(req, res, next) {
 
     const [rows] = await pool.query(
       `SELECT c.id, c.user_id, c.full_name, c.phone, c.email, c.notes, c.created_at, c.updated_at,
-              COUNT(l.id) AS loan_count
+              COUNT(l.id) AS loan_count,
+              COALESCE(SUM(CASE WHEN l.type = 'LENT' AND l.status != 'SETTLED' THEN l.remaining_balance ELSE 0 END), 0) AS receivable_balance,
+              COALESCE(SUM(CASE WHEN l.type = 'BORROWED' AND l.status != 'SETTLED' THEN l.remaining_balance ELSE 0 END), 0) AS payable_balance
        FROM contacts c
        LEFT JOIN loans l ON l.contact_id = c.id AND l.user_id = c.user_id
        ${whereSql}
@@ -84,7 +98,9 @@ async function getContact(req, res, next) {
     const contactId = Number(req.params.id);
     const [rows] = await pool.query(
       `SELECT c.id, c.user_id, c.full_name, c.phone, c.email, c.notes, c.created_at, c.updated_at,
-              COUNT(l.id) AS loan_count
+              COUNT(l.id) AS loan_count,
+              COALESCE(SUM(CASE WHEN l.type = 'LENT' AND l.status != 'SETTLED' THEN l.remaining_balance ELSE 0 END), 0) AS receivable_balance,
+              COALESCE(SUM(CASE WHEN l.type = 'BORROWED' AND l.status != 'SETTLED' THEN l.remaining_balance ELSE 0 END), 0) AS payable_balance
        FROM contacts c
        LEFT JOIN loans l ON l.contact_id = c.id AND l.user_id = c.user_id
        WHERE c.id = ? AND c.user_id = ?
@@ -97,9 +113,16 @@ async function getContact(req, res, next) {
       return next(new AppError('Contact not found.', 404));
     }
 
+    const [loans, transactions] = await Promise.all([
+      queryLoansForUser(req.user.id, { contactId }),
+      queryTransactionsForUser(req.user.id, { contactId }),
+    ]);
+
     return res.status(200).json({
       status: 'ok',
       contact: serializeContact(rows[0]),
+      loans,
+      transactions,
     });
   } catch (err) {
     return next(err);
@@ -213,3 +236,4 @@ module.exports = {
   updateContact,
   deleteContact,
 };
+

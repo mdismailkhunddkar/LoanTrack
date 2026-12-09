@@ -24,3 +24,4 @@ router.put('/:id', validatePositiveIntParam('id'), requireJsonBody, updateContac
 router.delete('/:id', validatePositiveIntParam('id'), deleteContact);
 
 module.exports = router;
+

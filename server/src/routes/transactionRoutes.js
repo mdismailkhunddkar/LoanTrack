@@ -8,3 +8,4 @@ router.use(authenticateToken);
 router.get('/', listTransactions);
 
 module.exports = router;
+

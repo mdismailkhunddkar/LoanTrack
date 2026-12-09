@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { contactsApi, extractApiError } from '../services/api';
+import { formatAmount } from '../utils/formatters';
 
 const EMPTY_FORM = {
   fullName: '',
@@ -208,45 +210,72 @@ export default function ContactsPage() {
                       <tr>
                         <th>Name</th>
                         <th>Phone</th>
-                        <th>Email</th>
                         <th>Loans</th>
+                        <th className="text-end">Net Balance</th>
                         <th className="text-end">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {contacts.map((contact) => (
-                        <tr key={contact.id}>
-                          <td>
-                            <div className="fw-semibold">{contact.fullName}</div>
-                            {contact.notes && <small className="text-muted">{contact.notes}</small>}
-                          </td>
-                          <td>{contact.phone || '—'}</td>
-                          <td>{contact.email || '—'}</td>
-                          <td>
-                            <span className="badge text-bg-light border">
-                              {contact.loanCount ?? 0}
-                            </span>
-                          </td>
-                          <td className="text-end">
-                            <div className="btn-group btn-group-sm">
-                              <button
-                                type="button"
-                                className="btn btn-outline-primary"
-                                onClick={() => startEdit(contact)}
+                      {contacts.map((contact) => {
+                        const netNum = Number(contact.netBalance || 0);
+                        return (
+                          <tr key={contact.id}>
+                            <td>
+                              <Link
+                                to={`/contacts/${contact.id}`}
+                                className="fw-semibold text-decoration-none"
                               >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-outline-danger"
-                                onClick={() => handleDelete(contact)}
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                                {contact.fullName}
+                              </Link>
+                              {contact.email && (
+                                <div className="small text-muted">{contact.email}</div>
+                              )}
+                              {contact.notes && <small className="text-muted">{contact.notes}</small>}
+                            </td>
+                            <td>{contact.phone || '—'}</td>
+                            <td>
+                              <span className="badge text-bg-light border">
+                                {contact.loanCount ?? 0}
+                              </span>
+                            </td>
+                            <td
+                              className={`text-end fw-semibold ${
+                                netNum > 0
+                                  ? 'text-success'
+                                  : netNum < 0
+                                    ? 'text-danger'
+                                    : 'text-muted'
+                              }`}
+                            >
+                              {formatAmount(contact.netBalance || 0)}
+                            </td>
+                            <td className="text-end">
+                              <div className="btn-group btn-group-sm">
+                                <Link
+                                  to={`/contacts/${contact.id}`}
+                                  className="btn btn-outline-secondary"
+                                >
+                                  View
+                                </Link>
+                                <button
+                                  type="button"
+                                  className="btn btn-outline-primary"
+                                  onClick={() => startEdit(contact)}
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-outline-danger"
+                                  onClick={() => handleDelete(contact)}
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -258,3 +287,4 @@ export default function ContactsPage() {
     </div>
   );
 }
+

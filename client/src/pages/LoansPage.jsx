@@ -597,6 +597,12 @@ export default function LoansPage() {
                           </td>
                           <td className="text-end">
                             <div className="btn-group btn-group-sm">
+                              <Link
+                                to={`/loans/${loan.id}`}
+                                className="btn btn-outline-secondary"
+                              >
+                                Details
+                              </Link>
                               <button
                                 type="button"
                                 className="btn btn-outline-success"

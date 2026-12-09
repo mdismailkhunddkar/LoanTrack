@@ -49,6 +49,14 @@ function buildTransactionFilters(userId, query) {
     params.push(likeTerm, likeTerm);
   }
 
+  if (query.contactId) {
+    if (!/^[1-9]\d*$/.test(String(query.contactId))) {
+      throw new AppError('Invalid contactId filter.', 400);
+    }
+    outerConditions.push('t.contact_id = ?');
+    params.push(Number(query.contactId));
+  }
+
   if (query.from) {
     if (!isValidIsoDate(String(query.from))) {
       throw new AppError('Invalid from date filter. Use YYYY-MM-DD.', 400);
@@ -171,3 +179,4 @@ module.exports = {
   listTransactions,
   queryTransactionsForUser,
 };
+

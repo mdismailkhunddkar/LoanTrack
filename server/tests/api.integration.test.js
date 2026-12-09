@@ -319,5 +319,29 @@ describe('LoanTrack M1-M7 End-to-End API Integration (MySQL)', () => {
     expect(txCsv.status).toBe(200);
     expect(txCsv.headers['content-type']).toContain('text/csv');
     expect(txCsv.text).toContain('"Entry ID","Event Type","Direction"');
+
+    // M2 + M7: Contact details (per-contact balances + loans + transactions) and Contact Statement CSV
+    const contactDetail = await request(app)
+      .get(`/api/contacts/${contactAId}`)
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(contactDetail.status).toBe(200);
+    expect(contactDetail.body.contact.receivableBalance).toBe('400.00');
+    expect(contactDetail.body.contact.payableBalance).toBe('300.00');
+    expect(contactDetail.body.contact.netBalance).toBe('100.00');
+    expect(contactDetail.body.loans).toHaveLength(2);
+    expect(contactDetail.body.transactions).toHaveLength(3);
+
+    const contactCsv = await request(app)
+      .get(`/api/reports/contacts/${contactAId}.csv`)
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(contactCsv.status).toBe(200);
+    expect(contactCsv.headers['content-type']).toContain('text/csv');
+    expect(contactCsv.text).toContain('"Contact Statement","Charlie Updated"');
+    expect(contactCsv.text).toContain('"Total Receivable","400.00","Total Payable","300.00","Net Balance","100.00"');
+
+    const contactCsvForbidden = await request(app)
+      .get(`/api/reports/contacts/${contactAId}.csv`)
+      .set('Authorization', `Bearer ${tokenB}`);
+    expect(contactCsvForbidden.status).toBe(404);
   });
 });

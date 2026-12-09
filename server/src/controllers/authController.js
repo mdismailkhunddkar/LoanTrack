@@ -249,3 +249,4 @@ module.exports = {
   getProfile,
   updateProfile,
 };
+

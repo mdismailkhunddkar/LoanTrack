@@ -211,8 +211,17 @@
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": "{{baseUrl}}/reports/transactions.csv"
           }
+        },
+        {
+          "name": "Export Contact Statement CSV",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reports/contacts/{{contactId}}.csv"
+          }
         }
       ]
     }
   ]
 }
+

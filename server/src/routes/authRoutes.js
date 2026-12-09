@@ -9,3 +9,4 @@ router.post('/login', requireJsonBody, requireFields(['email', 'password']), log
 router.post('/logout', logout);
 
 module.exports = router;
+

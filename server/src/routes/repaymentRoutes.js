@@ -9,3 +9,4 @@ router.use(authenticateToken);
 router.delete('/:id', validatePositiveIntParam('id'), deleteRepayment);
 
 module.exports = router;
+

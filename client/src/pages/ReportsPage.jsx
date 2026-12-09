@@ -1,7 +1,10 @@
-import { useState } from 'react';
-import { extractApiError, reportsApi } from '../services/api';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { contactsApi, extractApiError, reportsApi } from '../services/api';
 
 export default function ReportsPage() {
+  const [contacts, setContacts] = useState([]);
+  const [selectedContactId, setSelectedContactId] = useState('');
   const [filters, setFilters] = useState({
     type: '',
     status: '',
@@ -10,6 +13,25 @@ export default function ReportsPage() {
   });
   const [downloading, setDownloading] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    contactsApi
+      .list()
+      .then((res) => {
+        if (active) {
+          const list = res.contacts || [];
+          setContacts(list);
+          if (list.length > 0) {
+            setSelectedContactId(String(list[0].id));
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const cleanParams = Object.fromEntries(
     Object.entries(filters).filter(([, value]) => value !== '')
@@ -21,11 +43,21 @@ export default function ReportsPage() {
     try {
       if (kind === 'loans') {
         await reportsApi.downloadCsv('/reports/loans.csv', cleanParams, 'loantrack-loans.csv');
-      } else {
+      } else if (kind === 'transactions') {
         await reportsApi.downloadCsv(
           '/reports/transactions.csv',
           cleanParams,
           'loantrack-transactions.csv'
+        );
+      } else if (kind === 'contact') {
+        if (!selectedContactId) {
+          setError('Please select a contact first.');
+          return;
+        }
+        await reportsApi.downloadCsv(
+          `/reports/contacts/${selectedContactId}.csv`,
+          cleanParams,
+          `loantrack-contact-${selectedContactId}-statement.csv`
         );
       }
     } catch (err) {
@@ -38,8 +70,10 @@ export default function ReportsPage() {
   return (
     <div className="container-fluid px-0">
       <div className="mb-3">
-        <h2 className="h4 mb-0">Reports &amp; CSV Export</h2>
-        <small className="text-muted">Download filtered loan and transaction records for your personal archive</small>
+        <h2 className="h4 mb-0">Reports &amp; Export (CSV / PDF)</h2>
+        <small className="text-muted">
+          Download filtered loan records, transaction history, or individual contact statements
+        </small>
       </div>
 
       {error && <div className="alert alert-danger py-2">{error}</div>}
@@ -97,7 +131,7 @@ export default function ReportsPage() {
       </div>
 
       <div className="row g-3">
-        <div className="col-12 col-md-6">
+        <div className="col-12 col-lg-4">
           <div className="card shadow-sm h-100 lt-stat-card">
             <div className="card-body d-flex flex-column justify-content-between">
               <div>
@@ -119,7 +153,7 @@ export default function ReportsPage() {
           </div>
         </div>
 
-        <div className="col-12 col-md-6">
+        <div className="col-12 col-lg-4">
           <div className="card shadow-sm h-100 lt-stat-card">
             <div className="card-body d-flex flex-column justify-content-between">
               <div>
@@ -139,6 +173,60 @@ export default function ReportsPage() {
                   ? 'Generating CSV...'
                   : 'Download Transactions CSV'}
               </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-12 col-lg-4">
+          <div className="card shadow-sm h-100 lt-stat-card">
+            <div className="card-body d-flex flex-column justify-content-between">
+              <div>
+                <h3 className="h5">Contact Statement (CSV / PDF)</h3>
+                <p className="text-muted small">
+                  Export a single contact&apos;s balance summary and full transaction statement.
+                </p>
+                <div className="mb-3">
+                  <label htmlFor="reportContactSelect" className="form-label small text-muted mb-1">
+                    Select Contact
+                  </label>
+                  <select
+                    id="reportContactSelect"
+                    className="form-select form-select-sm"
+                    value={selectedContactId}
+                    onChange={(e) => setSelectedContactId(e.target.value)}
+                    disabled={contacts.length === 0}
+                  >
+                    {contacts.length === 0 ? (
+                      <option value="">No contacts available</option>
+                    ) : (
+                      contacts.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.fullName}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+              </div>
+
+              <div className="d-grid gap-2">
+                <button
+                  type="button"
+                  className="btn btn-success"
+                  onClick={() => handleDownload('contact')}
+                  disabled={downloading !== '' || !selectedContactId}
+                >
+                  {downloading === 'contact' ? 'Generating CSV...' : 'Download Contact Statement CSV'}
+                </button>
+                {selectedContactId && (
+                  <Link
+                    to={`/contacts/${selectedContactId}`}
+                    className="btn btn-outline-secondary btn-sm"
+                  >
+                    Open Printable Statement (PDF)
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         </div>

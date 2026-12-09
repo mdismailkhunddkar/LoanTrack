@@ -87,6 +87,7 @@ export const authApi = {
 
 export const contactsApi = {
   list: (params) => api.get('/contacts', { params }).then((r) => r.data),
+  get: (id) => api.get(`/contacts/${id}`).then((r) => r.data),
   create: (payload) => api.post('/contacts', payload).then((r) => r.data),
   update: (id, payload) => api.put(`/contacts/${id}`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/contacts/${id}`).then((r) => r.data),

@@ -29,3 +29,4 @@ export function statusBadgeClass(status, isOverdue = false) {
       return 'text-bg-primary';
   }
 }
+

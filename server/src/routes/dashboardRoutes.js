@@ -8,3 +8,4 @@ router.use(authenticateToken);
 router.get('/summary', getDashboardSummary);
 
 module.exports = router;
+

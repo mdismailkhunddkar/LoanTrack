@@ -13,12 +13,16 @@ Web-based personal loan management system built as a Software Engineering Lab pr
 ## Implemented Modules
 
 - **M1 Authentication & Profile:** Registration, login, logout, profile view/edit, password updates, `bcrypt` hashing, and JWT Bearer middleware.
-- **M2 Contact Management:** Create, list/search, edit, and delete private contacts per user (with foreign-key deletion protection if loans exist).
-- **M3 Loan Management:** Record `LENT` and `BORROWED` loans linked to owned contacts, view/edit/delete loans, and due-date tracking.
+- **M2 Contact Management:** Create, list/search, edit, and delete private contacts per user (with foreign-key deletion protection if loans exist), per-contact balance summaries, and individual contact statement view (`/contacts/:id`).
+- **M3 Loan Management:** Record `LENT` and `BORROWED` loans linked to owned contacts, view/edit/delete loans, due-date tracking, and individual loan details page (`/loans/:id`).
 - **M4 Repayment Management:** Record full or partial repayments inside MySQL transactions (`FOR UPDATE`), automatically update remaining balance and loan status (`ACTIVE`, `PARTIAL`, `SETTLED`), reject overpayments, and undo repayments cleanly.
 - **M5 History & Search:** Unified chronological transaction feed (`LOAN` and `REPAYMENT` entries) with contact/note search and date/type/status filters.
 - **M6 Dashboard & Due Dates:** Total receivable, total payable, net balance, overdue alerts, and upcoming due-date schedule.
-- **M7 Reports:** Formula-safe CSV export for loans (`/api/reports/loans.csv`) and transactions (`/api/reports/transactions.csv`).
+- **M7 Reports:** Formula-safe CSV export for loans (`/api/reports/loans.csv`), transactions (`/api/reports/transactions.csv`), and contact statements (`/api/reports/contacts/:id.csv`), plus printable PDF statements.
+
+> **macOS Note:** On macOS where AirPlay Receiver uses port `5000`, set `PORT=5001` and `VITE_API_BASE_URL=http://localhost:5001/api`.
+>
+> **Final Project Report:** See [`docs/FINAL_PROJECT_REPORT.md`](docs/FINAL_PROJECT_REPORT.md).
 
 ## Prerequisites
 
@@ -87,4 +91,4 @@ npm run dev:client
 - `GET/POST /api/loans/:id/repayments`, `DELETE /api/repayments/:id`
 - `GET /api/transactions`
 - `GET /api/dashboard/summary`
-- `GET /api/reports/loans.csv`, `GET /api/reports/transactions.csv`
+- `GET /api/reports/loans.csv`, `GET /api/reports/transactions.csv`, `GET /api/reports/contacts/:id.csv`

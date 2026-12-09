@@ -10,3 +10,4 @@ router.get('/', getProfile);
 router.put('/', requireJsonBody, updateProfile);
 
 module.exports = router;
+

@@ -1,25 +1,23 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { fetchHealthStatus } from '../services/api';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', moduleTag: 'M6' },
-  { to: '/contacts', label: 'Contacts', moduleTag: 'M2' },
-  { to: '/loans', label: 'Loans', moduleTag: 'M3 / M4' },
-  { to: '/transactions', label: 'Transactions', moduleTag: 'M5' },
-  { to: '/reports', label: 'Reports', moduleTag: 'M7' },
-  { to: '/profile', label: 'Profile', moduleTag: 'M1' },
+  { to: '/', label: 'Dashboard' },
+  { to: '/contacts', label: 'Contacts' },
+  { to: '/loans', label: 'Loans & Repayments' },
+  { to: '/transactions', label: 'Transactions' },
+  { to: '/reports', label: 'Reports (CSV)' },
+  { to: '/profile', label: 'Profile' },
 ];
 
-function SidebarContent({ onNavigate }) {
+function SidebarContent({ user, onNavigate, onLogout }) {
   return (
     <div className="d-flex flex-column h-100 p-3">
       <div className="pb-3 mb-3 border-bottom border-light border-opacity-25">
-        <div className="d-flex align-items-center justify-content-between">
-          <span className="fs-5 fw-bold text-white">LoanTrack</span>
-          <span className="badge text-bg-secondary lt-placeholder-badge">P0 Shell</span>
-        </div>
-        <small className="text-light text-opacity-75 d-block mt-1">
+        <span className="fs-5 fw-bold text-white d-block">LoanTrack</span>
+        <small className="text-light text-opacity-75 d-block">
           Personal Loan Management
         </small>
       </div>
@@ -31,22 +29,23 @@ function SidebarContent({ onNavigate }) {
             to={item.to}
             end={item.to === '/'}
             onClick={onNavigate}
-            className={({ isActive }) =>
-              `nav-link d-flex align-items-center justify-content-between ${isActive ? 'active' : ''}`
-            }
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
-            <span>{item.label}</span>
-            <span className="badge bg-light bg-opacity-10 text-light lt-placeholder-badge">
-              {item.moduleTag}
-            </span>
+            {item.label}
           </NavLink>
         ))}
       </nav>
 
       <div className="pt-3 mt-3 border-top border-light border-opacity-25">
-        <small className="text-light text-opacity-75 d-block">
-          Auth (M1) not yet enabled. Records remain private per user once implemented.
-        </small>
+        <div className="small text-white fw-semibold text-truncate">{user?.fullName}</div>
+        <div className="small text-light text-opacity-75 text-truncate mb-2">{user?.email}</div>
+        <button
+          type="button"
+          className="btn btn-outline-light btn-sm w-100"
+          onClick={onLogout}
+        >
+          Log Out
+        </button>
       </div>
     </div>
   );
@@ -66,6 +65,8 @@ function getStatusBadge(healthState) {
 }
 
 export default function Layout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [healthState, setHealthState] = useState({
     loading: true,
@@ -82,26 +83,26 @@ export default function Layout() {
     refreshHealth();
   }, []);
 
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
   const badge = getStatusBadge(healthState);
 
   return (
     <div className="lt-shell d-flex">
-      {/* Desktop Sidebar */}
       <aside className="lt-sidebar d-none d-lg-block">
-        <SidebarContent />
+        <SidebarContent user={user} onLogout={handleLogout} />
       </aside>
 
-      {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
         <div
           className="d-lg-none position-fixed top-0 start-0 w-100 h-100"
           style={{ zIndex: 1050, backgroundColor: 'rgba(0,0,0,0.45)' }}
           onClick={() => setMobileMenuOpen(false)}
         >
-          <aside
-            className="lt-sidebar h-100"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <aside className="lt-sidebar h-100" onClick={(e) => e.stopPropagation()}>
             <div className="d-flex justify-content-end p-2">
               <button
                 type="button"
@@ -112,12 +113,15 @@ export default function Layout() {
                 Close
               </button>
             </div>
-            <SidebarContent onNavigate={() => setMobileMenuOpen(false)} />
+            <SidebarContent
+              user={user}
+              onNavigate={() => setMobileMenuOpen(false)}
+              onLogout={handleLogout}
+            />
           </aside>
         </div>
       )}
 
-      {/* Main Content Area */}
       <div className="flex-grow-1 d-flex flex-column min-vh-100">
         <header className="lt-topbar px-3 px-md-4 py-3 d-flex align-items-center justify-content-between gap-2">
           <div className="d-flex align-items-center gap-2">
@@ -131,7 +135,7 @@ export default function Layout() {
             </button>
             <div>
               <h1 className="h5 mb-0 fw-semibold text-dark">LoanTrack Workspace</h1>
-              <small className="text-muted">P0 Foundation — Live Health &amp; Route Shell</small>
+              <small className="text-muted">Private Personal Ledger</small>
             </div>
           </div>
 
@@ -155,4 +159,3 @@ export default function Layout() {
     </div>
   );
 }
-

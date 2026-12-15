@@ -48,3 +48,17 @@
   letter-spacing: 0.02em;
 }
 
+@media print {
+  .lt-sidebar,
+  .lt-topbar,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  .card {
+    box-shadow: none !important;
+  }
+}
+
